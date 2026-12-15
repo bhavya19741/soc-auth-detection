@@ -11,6 +11,20 @@ def event(minute, status="failure", user="demo", ip="192.0.2.7"):
 
 
 class DetectionTests(unittest.TestCase):
+    def test_replayed_failure(self):
+        failure = json.dumps(dict(json.loads(event(0)), event_id="a"))
+        rows = [failure, failure, event(2, "success")]
+        self.assertEqual(list(detect(rows, 2)), [])
+
+    def test_distinct_ids_same_timestamp(self):
+        rows = [json.dumps(dict(json.loads(event(0)), event_id=k)) for k in "ab"]
+        self.assertEqual(len(list(detect(rows + [event(2, "success")], 2))), 1)
+
+    def test_conflict_reports_line_only(self):
+        rows = [json.dumps(dict(json.loads(event(i)), event_id="private")) for i in range(2)]
+        with self.assertRaisesRegex(ValueError, "^invalid event on line 2$"):
+            list(detect(rows))
+
     def test_sample_out_of_order_and_reset(self):
         rows = Path(__file__).with_name("sample.jsonl").read_text().splitlines()
         alerts = list(detect(reversed(rows)))

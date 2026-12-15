@@ -28,4 +28,8 @@ Events are sorted by UTC time, preserving input order for ties. The rolling wind
 
 Check device identity, MFA outcome and subsequent account changes. Compare with prior sign-ins and confirm unexpected activity through a trusted channel before escalating. A stale saved password or a shared proxy can explain the sequence.
 
-Use one authentication realm per export. Duplicate records can inflate counts, and distributed attempts across IPs can go undetected. The batch sort keeps the entire export in memory. Keep real logs and alert output outside the repository because both contain account identifiers.
+Use one authentication realm per export. Duplicate records without IDs can inflate counts, and distributed attempts across IPs can go undetected. The batch sort keeps the entire export in memory. Keep real logs and alert output outside the repository because both contain account identifiers.
+
+## Replayed events
+
+If the source supplies a stable unique identifier, include it as a nonempty string in `event_id`. Repeated IDs with identical normalized time, user, IP and status count once. A conflicting ID stops processing before any alerts are printed. Keep IDs unique across the export. Without an ID, identical timestamps can represent separate attempts and both count.

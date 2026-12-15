@@ -7,8 +7,7 @@ from datetime import datetime, timedelta, timezone
 from ipaddress import ip_address
 
 
-def parse(line):
-    event = json.loads(line)
+def parse(event):
     user, source, status = (event[k] for k in ("user", "ip", "status"))
     if not isinstance(user, str) or not user.strip() or not isinstance(source, str):
         raise ValueError("missing account or source")
@@ -25,9 +24,21 @@ def detect(lines, threshold=5, minutes=10):
         raise ValueError("threshold and minutes must be positive")
     window = timedelta(minutes=minutes)
     events = []
+    seen = {}
     for number, line in enumerate(lines, 1):
         try:
-            events.append(parse(line))
+            event = json.loads(line)
+            row = parse(event)
+            if "event_id" in event:
+                key = event["event_id"]
+                if not isinstance(key, str) or not key.strip():
+                    raise ValueError("invalid ID")
+                if key in seen:
+                    if seen[key] != row:
+                        raise ValueError("conflicting ID")
+                    continue
+                seen[key] = row
+            events.append(row)
         except (ValueError, KeyError, TypeError, OverflowError):
             raise ValueError(f"invalid event on line {number}") from None
 
