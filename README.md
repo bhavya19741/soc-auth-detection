@@ -1,2 +1,31 @@
-# soc-auth-detection
-Correlate authentication failures and subsequent logins by source IP and account using Python and synthetic JSONL events.
+# Authentication triage from JSONL
+
+Which accounts logged in after repeated failures from the same address? This offline Python detector emits one JSON alert per qualifying login. It uses the standard library and synthetic data.
+
+## Reproduce the investigation
+
+Run from the repository root with Python 3.12 or newer.
+
+```sh
+python detect.py sample.jsonl
+python detect.py sample.jsonl --threshold 6 --minutes 10
+python -m unittest discover -v
+```
+
+The first run flags one login for `demo` from `192.0.2.7` at 10:06 UTC. Five failures count. One belongs to a different account and is excluded. The next login has no intervening failures. Raising the threshold to six produces no output.
+
+## Rule and input
+
+Each line needs an ISO timestamp with offset, an account, an IP address and a status of `failure` or `success`.
+
+```json
+{"time":"2026-01-01T10:00:00Z","user":"demo","ip":"192.0.2.7","status":"failure"}
+```
+
+Events are sorted by UTC time, preserving input order for ties. The rolling window includes failures exactly ten minutes before the login. Each success resets its account and IP pair. Malformed records stop the run with a line number and exit code 2. A valid run exits 0 with or without alerts.
+
+## Analyst review
+
+Check device identity, MFA outcome and subsequent account changes. Compare with prior sign-ins and confirm unexpected activity through a trusted channel before escalating. A stale saved password or a shared proxy can explain the sequence.
+
+Use one authentication realm per export. Duplicate records can inflate counts, and distributed attempts across IPs can go undetected. The batch sort keeps the entire export in memory. Keep real logs and alert output outside the repository because both contain account identifiers.
