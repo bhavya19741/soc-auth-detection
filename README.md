@@ -1,6 +1,6 @@
 # Authentication triage from JSONL
 
-Which accounts logged in after repeated failures from the same address? This offline Python detector emits one JSON alert per qualifying login. It uses the standard library and synthetic data.
+Which accounts logged in after repeated failures from the same address? The default rule emits one JSON alert per qualifying login. A second rule highlights a source failing across several accounts, even without a successful login. It uses the standard library and synthetic data.
 
 ## Reproduce the investigation
 
@@ -14,7 +14,19 @@ python -m unittest discover -v
 
 The first run flags one login for `demo` from `192.0.2.7` at 10:06 UTC. Five failures count. One belongs to a different account and is excluded. The next login has no intervening failures. Raising the threshold to six produces no output.
 
-## Rule and input
+## Investigate failures across accounts
+
+```sh
+python detect.py multi_account.jsonl --rule multi-account --threshold 3 --minutes 5
+```
+
+At 10:05 UTC, `192.0.2.10` reaches three distinct accounts with failed logins. Alice's retry refreshes her timestamp and the guest success is ignored. The fourth account at 10:06 produces no additional alert.
+
+This rule counts distinct case-sensitive account names per source in an inclusive rolling window. It emits an alert only when the count rises from below the threshold. Successes do not reset this rule. Defaults are five accounts in ten minutes. The minimum threshold is two.
+
+A shared office gateway or a misconfigured identity client can produce this pattern. Compare source ownership, applications and authentication error codes before escalating. No password values are collected, so this rule cannot establish that one password was reused.
+
+## Login rule and shared input
 
 Each line needs an ISO timestamp with offset, an account, an IP address and a status of `failure` or `success`.
 

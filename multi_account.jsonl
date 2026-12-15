@@ -1,0 +1,6 @@
+{"time":"2026-01-01T10:00:00Z","user":"alice","ip":"192.0.2.10","status":"failure"}
+{"time":"2026-01-01T10:02:00Z","user":"alice","ip":"192.0.2.10","status":"failure"}
+{"time":"2026-01-01T10:03:00Z","user":"bob","ip":"192.0.2.10","status":"failure"}
+{"time":"2026-01-01T10:04:00Z","user":"guest","ip":"192.0.2.10","status":"success"}
+{"time":"2026-01-01T10:05:00Z","user":"casey","ip":"192.0.2.10","status":"failure"}
+{"time":"2026-01-01T10:06:00Z","user":"dani","ip":"192.0.2.10","status":"failure"}

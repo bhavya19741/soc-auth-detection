@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from ipaddress import ip_address
 
@@ -19,10 +19,7 @@ def parse(event):
     return when.astimezone(timezone.utc), (user, str(ip_address(source))), status
 
 
-def detect(lines, threshold=5, minutes=10):
-    if threshold < 1 or minutes < 1:
-        raise ValueError("threshold and minutes must be positive")
-    window = timedelta(minutes=minutes)
+def ordered_events(lines):
     events = []
     seen = {}
     for number, line in enumerate(lines, 1):
@@ -42,8 +39,41 @@ def detect(lines, threshold=5, minutes=10):
         except (ValueError, KeyError, TypeError, OverflowError):
             raise ValueError(f"invalid event on line {number}") from None
 
+    return sorted(events, key=lambda row: row[0])
+
+
+def detect_multi_account(lines, threshold=5, minutes=10):
+    """Report upward crossings of the distinct failure threshold per source."""
+    if threshold < 2 or minutes < 1:
+        raise ValueError("multi-account needs at least 2 accounts and 1 minute")
+    window = timedelta(minutes=minutes)
+    sources = defaultdict(OrderedDict)
+    for when, (account, ip), status in ordered_events(lines):
+        if status != "failure":
+            continue
+        recent = sources[ip]
+        # Only the last failure per account matters for window membership.
+        while recent and when - next(iter(recent.values())) > window:
+            recent.popitem(last=False)
+        previous = len(recent)
+        recent[account] = when
+        recent.move_to_end(account)
+        if previous < threshold <= len(recent):
+            yield {
+                "rule": "multi_account_failures",
+                "ip": ip,
+                "distinct_accounts": len(recent),
+                "window_minutes": minutes,
+                "trigger_time": when.isoformat(),
+            }
+
+
+def detect(lines, threshold=5, minutes=10):
+    if threshold < 1 or minutes < 1:
+        raise ValueError("threshold and minutes must be positive")
+    window = timedelta(minutes=minutes)
     failures = defaultdict(deque)
-    for when, key, status in sorted(events, key=lambda row: row[0]):
+    for when, key, status in ordered_events(lines):
         history = failures[key]
         while history and when - history[0] > window:
             history.popleft()
@@ -65,12 +95,15 @@ def detect(lines, threshold=5, minutes=10):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
-    parser.add_argument("--threshold", type=int, default=5)
+    parser.add_argument("--rule", choices=("login", "multi-account"), default="login")
+    parser.add_argument("--threshold", type=int, default=5,
+                        help="failures for login or distinct accounts for multi-account")
     parser.add_argument("--minutes", type=int, default=10)
     args = parser.parse_args()
+    rule = detect_multi_account if args.rule == "multi-account" else detect
     try:
         with open(args.path, encoding="utf-8") as source:
-            for alert in detect(source, args.threshold, args.minutes):
+            for alert in rule(source, args.threshold, args.minutes):
                 print(json.dumps(alert))
     except (ValueError, OSError, OverflowError) as error:
         parser.error(str(error))
