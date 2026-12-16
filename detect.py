@@ -19,12 +19,19 @@ def parse(event):
     return when.astimezone(timezone.utc), (user, str(ip_address(source))), status
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate field")
+    return fields
+
+
 def ordered_events(lines):
     events = []
     seen = {}
     for number, line in enumerate(lines, 1):
         try:
-            event = json.loads(line)
+            event = json.loads(line, object_pairs_hook=unique_fields)
             row = parse(event)
             if "event_id" in event:
                 key = event["event_id"]
