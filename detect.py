@@ -16,7 +16,10 @@ def parse(event):
     when = datetime.fromisoformat(event["time"])
     if when.tzinfo is None:
         raise ValueError("UTC offset required")
-    return when.astimezone(timezone.utc), (user, str(ip_address(source))), status
+    address = ip_address(source)
+    if address.version == 6 and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return when.astimezone(timezone.utc), (user, str(address)), status
 
 
 def unique_fields(pairs):

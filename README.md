@@ -45,3 +45,5 @@ Use one authentication realm per export. Duplicate records without IDs can infla
 ## Replayed events
 
 If the source supplies a stable unique identifier, include it as a nonempty string in `event_id`. Repeated IDs with identical normalized time, user, IP and status count once. A conflicting ID stops processing before any alerts are printed. Keep IDs unique across the export. Without an ID, identical timestamps can represent separate attempts and both count.
+
+Both rules group IPv4-mapped IPv6 addresses such as `::ffff:192.0.2.1` with `192.0.2.1`. Native IPv6 addresses remain separate. Duplicate JSON keys invalidate the event.
