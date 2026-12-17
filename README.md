@@ -47,3 +47,7 @@ Use one authentication realm per export. Duplicate records without IDs can infla
 If the source supplies a stable unique identifier, include it as a nonempty string in `event_id`. Repeated IDs with identical normalized time, user, IP and status count once. A conflicting ID stops processing before any alerts are printed. Keep IDs unique across the export. Without an ID, identical timestamps can represent separate attempts and both count.
 
 Both rules group IPv4-mapped IPv6 addresses such as `::ffff:192.0.2.1` with `192.0.2.1`. Native IPv6 addresses remain separate. Duplicate JSON keys invalidate the event.
+
+## Share counts without identifiers
+
+Run `python detect.py sample.jsonl --summary` to get `{"rule": "login", "alerts": 1}`. Both rules support this option. It omits timestamps, account names and IP addresses. Counts represent alerts, so one source can contribute more than once.

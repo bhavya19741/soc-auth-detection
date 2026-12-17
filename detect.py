@@ -109,14 +109,19 @@ def main():
     parser.add_argument("--threshold", type=int, default=5,
                         help="failures for login or distinct accounts for multi-account")
     parser.add_argument("--minutes", type=int, default=10)
+    parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
     args = parser.parse_args()
     rule = detect_multi_account if args.rule == "multi-account" else detect
     try:
         with open(args.path, encoding="utf-8") as source:
-            for alert in rule(source, args.threshold, args.minutes):
+            alerts = rule(source, args.threshold, args.minutes)
+            if args.summary:
+                print(json.dumps({"rule": args.rule, "alerts": sum(1 for _ in alerts)}))
+                return
+            for alert in alerts:
                 print(json.dumps(alert))
     except (ValueError, OSError, OverflowError) as error:
-        parser.error(str(error))
+        parser.error("Cannot read input" if isinstance(error, (OSError, UnicodeError)) else str(error))
 
 
 if __name__ == "__main__":
