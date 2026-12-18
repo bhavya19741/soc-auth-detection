@@ -51,3 +51,7 @@ Both rules group IPv4-mapped IPv6 addresses such as `::ffff:192.0.2.1` with `192
 ## Share counts without identifiers
 
 Run `python detect.py sample.jsonl --summary` to get `{"rule": "login", "alerts": 1}`. Both rules support this option. It omits timestamps, account names and IP addresses. Counts represent alerts, so one source can contribute more than once.
+
+## Read from standard input
+
+In a POSIX shell, run `python detect.py - --summary < sample.jsonl`. The detector validates the full batch before emitting alerts and still sorts in memory. Use a bounded export. An invalid final record cancels the entire batch.

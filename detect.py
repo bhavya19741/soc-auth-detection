@@ -1,6 +1,8 @@
 """Offline authentication event correlation for small JSONL exports."""
 
 import argparse
+import sys
+from contextlib import nullcontext
 import json
 from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timedelta, timezone
@@ -113,7 +115,8 @@ def main():
     args = parser.parse_args()
     rule = detect_multi_account if args.rule == "multi-account" else detect
     try:
-        with open(args.path, encoding="utf-8") as source:
+        stream = nullcontext(sys.stdin) if args.path == "-" else open(args.path, encoding="utf-8")
+        with stream as source:
             alerts = rule(source, args.threshold, args.minutes)
             if args.summary:
                 print(json.dumps({"rule": args.rule, "alerts": sum(1 for _ in alerts)}))
