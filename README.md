@@ -40,18 +40,24 @@ Events are sorted by UTC time, preserving input order for ties. The rolling wind
 
 Check device identity, MFA outcome and subsequent account changes. Compare with prior sign-ins and confirm unexpected activity through a trusted channel before escalating. A stale saved password or a shared proxy can explain the sequence.
 
-Use one authentication realm per export. Duplicate records without IDs can inflate counts, and distributed attempts across IPs can go undetected. The batch sort keeps the entire export in memory. Keep real logs and alert output outside the repository because both contain account identifiers.
+Use one authentication realm per export. Duplicate records without IDs can inflate counts, and the login rule only correlates within one IP. The batch sort keeps the entire export in memory. Keep real logs and alert output outside the repository because both contain account identifiers.
 
 ## Replayed events
 
 If the source supplies a stable unique identifier, include it as a nonempty string in `event_id`. Repeated IDs with identical normalized time, user, IP and status count once. A conflicting ID stops processing before any alerts are printed. Keep IDs unique across the export. Without an ID, identical timestamps can represent separate attempts and both count.
 
-Both rules group IPv4-mapped IPv6 addresses such as `::ffff:192.0.2.1` with `192.0.2.1`. Native IPv6 addresses remain separate. Duplicate JSON keys invalidate the event.
+All rules group IPv4-mapped IPv6 addresses such as `::ffff:192.0.2.1` with `192.0.2.1`. Native IPv6 addresses remain separate. Duplicate JSON keys invalidate the event.
 
 ## Share counts without identifiers
 
-Run `python detect.py sample.jsonl --summary` to get `{"rule": "login", "alerts": 1}`. Both rules support this option. It omits timestamps, account names and IP addresses. Counts represent alerts, so one source can contribute more than once.
+Run `python detect.py sample.jsonl --summary` to get `{"rule": "login", "alerts": 1}`. All rules support this option. It omits timestamps, account names and IP addresses. Counts represent alerts, so one source can contribute more than once.
 
 ## Read from standard input
 
 In a POSIX shell, run `python detect.py - --summary < sample.jsonl`. The detector validates the full batch before emitting alerts and still sorts in memory. Use a bounded export. An invalid final record cancels the entire batch.
+
+## One account, several sources
+
+Run `python detect.py multi_source.jsonl --rule multi-source --threshold 3 --minutes 2`. The sample produces one alert at 10:03 UTC. The second failure from the first IP refreshes its timestamp. At the inclusive two-minute boundary, three distinct IPs remain.
+
+Only failures count. A success does not clear this window. Check roaming devices and proxy changes before escalating. Use `--summary` to omit account names.

@@ -55,26 +55,33 @@ def ordered_events(lines):
 
 
 def detect_multi_account(lines, threshold=5, minutes=10):
-    """Report upward crossings of the distinct failure threshold per source."""
+    return distinct_failures(lines, threshold, minutes, False)
+
+
+def detect_multi_source(lines, threshold=5, minutes=10):
+    return distinct_failures(lines, threshold, minutes, True)
+
+
+def distinct_failures(lines, threshold, minutes, by_user):
     if threshold < 2 or minutes < 1:
-        raise ValueError("multi-account needs at least 2 accounts and 1 minute")
+        raise ValueError("distinct failures need at least 2 identities and 1 minute")
     window = timedelta(minutes=minutes)
     sources = defaultdict(OrderedDict)
     for when, (account, ip), status in ordered_events(lines):
         if status != "failure":
             continue
-        recent = sources[ip]
-        # Only the last failure per account matters for window membership.
+        group, identity = (account, ip) if by_user else (ip, account)
+        recent = sources[group]
         while recent and when - next(iter(recent.values())) > window:
             recent.popitem(last=False)
         previous = len(recent)
-        recent[account] = when
-        recent.move_to_end(account)
+        recent[identity] = when
+        recent.move_to_end(identity)
         if previous < threshold <= len(recent):
             yield {
-                "rule": "multi_account_failures",
-                "ip": ip,
-                "distinct_accounts": len(recent),
+                "rule": "multi_source_failures" if by_user else "multi_account_failures",
+                ("user" if by_user else "ip"): group,
+                ("distinct_sources" if by_user else "distinct_accounts"): len(recent),
                 "window_minutes": minutes,
                 "trigger_time": when.isoformat(),
             }
@@ -107,13 +114,13 @@ def detect(lines, threshold=5, minutes=10):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
-    parser.add_argument("--rule", choices=("login", "multi-account"), default="login")
+    parser.add_argument("--rule", choices=("login", "multi-account", "multi-source"), default="login")
     parser.add_argument("--threshold", type=int, default=5,
-                        help="failures for login or distinct accounts for multi-account")
+                        help="failure count or distinct account/source count")
     parser.add_argument("--minutes", type=int, default=10)
     parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
     args = parser.parse_args()
-    rule = detect_multi_account if args.rule == "multi-account" else detect
+    rule = {"login": detect, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
         stream = nullcontext(sys.stdin) if args.path == "-" else open(args.path, encoding="utf-8")
         with stream as source:
