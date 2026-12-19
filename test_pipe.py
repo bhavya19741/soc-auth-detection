@@ -14,3 +14,11 @@ class PipeTests(unittest.TestCase):
         bad = subprocess.run(command, input=sample + b"\n{}", capture_output=True)
         self.assertEqual(bad.returncode, 2)
         self.assertEqual(bad.stdout, b"")
+
+    def test_monitor_exit_status(self):
+        for options, expected in [([], 0), (["--fail-on-alert"], 1),
+                                  (["--fail-on-alert", "--summary"], 1),
+                                  (["--fail-on-alert", "--threshold", "6"], 0)]:
+            result = subprocess.run([sys.executable, "detect.py", "sample.jsonl", *options],
+                                    capture_output=True)
+            self.assertEqual(result.returncode, expected)

@@ -119,20 +119,24 @@ def main():
                         help="failure count or distinct account/source count")
     parser.add_argument("--minutes", type=int, default=10)
     parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
+    parser.add_argument("--fail-on-alert", action="store_true", help="Exit 1 when alerts are present")
     args = parser.parse_args()
     rule = {"login": detect, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
         stream = nullcontext(sys.stdin) if args.path == "-" else open(args.path, encoding="utf-8")
         with stream as source:
             alerts = rule(source, args.threshold, args.minutes)
-            if args.summary:
-                print(json.dumps({"rule": args.rule, "alerts": sum(1 for _ in alerts)}))
-                return
+            count = 0
             for alert in alerts:
-                print(json.dumps(alert))
+                count += 1
+                if not args.summary:
+                    print(json.dumps(alert))
+            if args.summary:
+                print(json.dumps({"rule": args.rule, "alerts": count}))
+            return int(args.fail_on_alert and count > 0)
     except (ValueError, OSError, OverflowError) as error:
         parser.error("Cannot read input" if isinstance(error, (OSError, UnicodeError)) else str(error))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

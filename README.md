@@ -34,7 +34,7 @@ Each line needs an ISO timestamp with offset, an account, an IP address and a st
 {"time":"2026-01-01T10:00:00Z","user":"demo","ip":"192.0.2.7","status":"failure"}
 ```
 
-Events are sorted by UTC time, preserving input order for ties. The rolling window includes failures exactly ten minutes before the login. Each success resets its account and IP pair. Malformed records stop the run with a line number and exit code 2. A valid run exits 0 with or without alerts.
+Events are sorted by UTC time, preserving input order for ties. The rolling window includes failures exactly ten minutes before the login. Each success resets its account and IP pair. Malformed records stop the run with a line number and exit code 2. By default a valid run exits 0. Add `--fail-on-alert` to return 1 when at least one alert is emitted, including in summary mode. Input errors still return 2.
 
 ## Analyst review
 
