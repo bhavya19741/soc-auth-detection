@@ -61,3 +61,5 @@ In a POSIX shell, run `python detect.py - --summary < sample.jsonl`. The detecto
 Run `python detect.py multi_source.jsonl --rule multi-source --threshold 3 --minutes 2`. The sample produces one alert at 10:03 UTC. The second failure from the first IP refreshes its timestamp. At the inclusive two-minute boundary, three distinct IPs remain.
 
 Only failures count. A success does not clear this window. Check roaming devices and proxy changes before escalating. Use `--summary` to omit account names.
+
+An empty export exits 2 without emitting a summary. Check the upstream log collector before interpreting a missing result as zero alerts.

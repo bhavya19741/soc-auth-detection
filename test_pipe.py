@@ -22,3 +22,10 @@ class PipeTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "detect.py", "sample.jsonl", *options],
                                     capture_output=True)
             self.assertEqual(result.returncode, expected)
+
+    def test_empty_stream_never_reports_zero_alerts(self):
+        for rule in ("login", "multi-source", "multi-account"):
+            command = [sys.executable, "detect.py", "-", "--summary", "--rule", rule]
+            result = subprocess.run(command, input=b"", capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")

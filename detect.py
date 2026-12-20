@@ -51,6 +51,8 @@ def ordered_events(lines):
         except (ValueError, KeyError, TypeError, OverflowError):
             raise ValueError(f"invalid event on line {number}") from None
 
+    if not events:
+        raise ValueError("empty event export")
     return sorted(events, key=lambda row: row[0])
 
 
