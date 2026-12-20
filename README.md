@@ -63,3 +63,5 @@ Run `python detect.py multi_source.jsonl --rule multi-source --threshold 3 --min
 Only failures count. A success does not clear this window. Check roaming devices and proxy changes before escalating. Use `--summary` to omit account names.
 
 An empty export exits 2 without emitting a summary. Check the upstream log collector before interpreting a missing result as zero alerts.
+
+Records allow up to 64 nested containers including the root object. Nonstandard NaN and Infinity literals invalidate the batch, including in optional fields.

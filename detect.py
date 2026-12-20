@@ -24,6 +24,18 @@ def parse(event):
     return when.astimezone(timezone.utc), (user, str(address)), status
 
 
+def check_depth(value, depth=0):
+    if isinstance(value, (list, dict)):
+        if depth >= 64:
+            raise ValueError("Excessive nesting")
+        for child in value.values() if isinstance(value, dict) else value:
+            check_depth(child, depth + 1)
+
+
+def reject_constant(value):
+    raise ValueError("Nonstandard JSON number")
+
+
 def unique_fields(pairs):
     fields = dict(pairs)
     if len(fields) != len(pairs):
@@ -36,7 +48,8 @@ def ordered_events(lines):
     seen = {}
     for number, line in enumerate(lines, 1):
         try:
-            event = json.loads(line, object_pairs_hook=unique_fields)
+            event = json.loads(line, object_pairs_hook=unique_fields, parse_constant=reject_constant)
+            check_depth(event)
             row = parse(event)
             if "event_id" in event:
                 key = event["event_id"]
@@ -48,7 +61,7 @@ def ordered_events(lines):
                     continue
                 seen[key] = row
             events.append(row)
-        except (ValueError, KeyError, TypeError, OverflowError):
+        except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
             raise ValueError(f"invalid event on line {number}") from None
 
     if not events:
