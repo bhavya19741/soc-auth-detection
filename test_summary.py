@@ -17,3 +17,11 @@ class SummaryTests(unittest.TestCase):
                                 capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertNotIn(b"private-example", result.stderr)
+
+class ScopedSourceTests(unittest.TestCase):
+    def test_interface_labels_are_not_sources(self):
+        from detect import ordered_events
+        event = {"time": "2026-01-01T00:00:00Z", "user": "demo",
+                 "status": "failure", "ip": "fe80::1%eth0"}
+        with self.assertRaisesRegex(ValueError, "line 1"):
+            ordered_events([json.dumps(event)])

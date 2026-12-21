@@ -18,6 +18,8 @@ def parse(event):
     when = datetime.fromisoformat(event["time"])
     if when.tzinfo is None:
         raise ValueError("UTC offset required")
+    if "%" in source:
+        raise ValueError("Scoped addresses require interface context")
     address = ip_address(source)
     if address.version == 6 and address.ipv4_mapped is not None:
         address = address.ipv4_mapped

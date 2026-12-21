@@ -65,3 +65,5 @@ Only failures count. A success does not clear this window. Check roaming devices
 An empty export exits 2 without emitting a summary. Check the upstream log collector before interpreting a missing result as zero alerts.
 
 Records allow up to 64 nested containers including the root object. Nonstandard NaN and Infinity literals invalidate the batch, including in optional fields.
+
+Scoped IPv6 sources such as `fe80::1%eth0` are rejected. Interface labels are local to each host. Correlate those events with host context before exporting them.
