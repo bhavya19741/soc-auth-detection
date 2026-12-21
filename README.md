@@ -67,3 +67,5 @@ An empty export exits 2 without emitting a summary. Check the upstream log colle
 Records allow up to 64 nested containers including the root object. Nonstandard NaN and Infinity literals invalidate the batch, including in optional fields.
 
 Scoped IPv6 sources such as `fe80::1%eth0` are rejected. Interface labels are local to each host. Correlate those events with host context before exporting them.
+
+Run `python detect.py events.jsonl.gz --summary` for a small trusted gzip export. Events are sorted in memory, so size the input by its uncompressed contents. Truncated archives exit 2 without a partial summary.

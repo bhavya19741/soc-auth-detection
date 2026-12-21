@@ -1,6 +1,8 @@
 """Offline authentication event correlation for small JSONL exports."""
 
 import argparse
+import gzip
+import zlib
 import sys
 from contextlib import nullcontext
 import json
@@ -140,7 +142,9 @@ def main():
     args = parser.parse_args()
     rule = {"login": detect, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
-        stream = nullcontext(sys.stdin) if args.path == "-" else open(args.path, encoding="utf-8")
+        opener = gzip.open if args.path.lower().endswith(".gz") else open
+        stream = (nullcontext(sys.stdin) if args.path == "-" else
+                  opener(args.path, "rt", encoding="utf-8"))
         with stream as source:
             alerts = rule(source, args.threshold, args.minutes)
             count = 0
@@ -151,6 +155,8 @@ def main():
             if args.summary:
                 print(json.dumps({"rule": args.rule, "alerts": count}))
             return int(args.fail_on_alert and count > 0)
+    except (EOFError, zlib.error):
+        parser.error("Cannot read archive")
     except (ValueError, OSError, OverflowError) as error:
         parser.error("Cannot read input" if isinstance(error, (OSError, UnicodeError)) else str(error))
 

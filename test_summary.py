@@ -25,3 +25,21 @@ class ScopedSourceTests(unittest.TestCase):
                  "status": "failure", "ip": "fe80::1%eth0"}
         with self.assertRaisesRegex(ValueError, "line 1"):
             ordered_events([json.dumps(event)])
+
+class ArchiveTests(unittest.TestCase):
+    def test_complete_and_truncated_archive(self):
+        import gzip
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        data = gzip.compress(Path("sample.jsonl").read_bytes())
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "events.jsonl.gz"
+            for payload, code in [(data, 0), (data[:-4], 2)]:
+                path.write_bytes(payload)
+                run = subprocess.run([sys.executable, "detect.py", str(path), "--summary"],
+                                     capture_output=True)
+                self.assertEqual(run.returncode, code)
+                if code:
+                    self.assertEqual(run.stdout, b"")
+                else:
+                    self.assertEqual(json.loads(run.stdout)["alerts"], 1)
