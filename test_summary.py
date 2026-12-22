@@ -43,3 +43,12 @@ class ArchiveTests(unittest.TestCase):
                     self.assertEqual(run.stdout, b"")
                 else:
                     self.assertEqual(json.loads(run.stdout)["alerts"], 1)
+
+class TimestampTests(unittest.TestCase):
+    def test_reject_lossy_times(self):
+        from detect import ordered_events
+        for time in ("10:00:00+01:60", "10:00:00.1234567Z", "10:00:00+01:00:01"):
+            event = {"time": "2026-01-01T" + time, "user": "demo",
+                     "ip": "192.0.2.2", "status": "failure"}
+            with self.assertRaisesRegex(ValueError, "line 1"):
+                ordered_events([json.dumps(event)])

@@ -1,6 +1,7 @@
 """Offline authentication event correlation for small JSONL exports."""
 
 import argparse
+import re
 import gzip
 import zlib
 import sys
@@ -17,7 +18,13 @@ def parse(event):
         raise ValueError("missing account or source")
     if status not in ("failure", "success"):
         raise ValueError("unknown status")
-    when = datetime.fromisoformat(event["time"])
+    stamp = event["time"]
+    if not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}"
+        r"(?::[0-9]{2}(?:[.][0-9]{1,6})?)?(?:Z|[+-][0-9]{2}:?[0-5][0-9])", stamp
+    ):
+        raise ValueError("Invalid timestamp")
+    when = datetime.fromisoformat(stamp)
     if when.tzinfo is None:
         raise ValueError("UTC offset required")
     if "%" in source:
