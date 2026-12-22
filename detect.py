@@ -113,7 +113,11 @@ def distinct_failures(lines, threshold, minutes, by_user):
             }
 
 
-def detect(lines, threshold=5, minutes=10):
+def detect_burst(lines, threshold=5, minutes=10):
+    return detect(lines, threshold, minutes, burst=True)
+
+
+def detect(lines, threshold=5, minutes=10, *, burst=False):
     if threshold < 1 or minutes < 1:
         raise ValueError("threshold and minutes must be positive")
     window = timedelta(minutes=minutes)
@@ -124,8 +128,14 @@ def detect(lines, threshold=5, minutes=10):
             history.popleft()
         if status == "failure":
             history.append(when)
+            if burst and len(history) == threshold:
+                yield {
+                    "rule": "failure_burst", "user": key[0], "ip": key[1],
+                    "failures": len(history), "first_failure": history[0].isoformat(),
+                    "trigger_time": when.isoformat(),
+                }
             continue
-        if len(history) >= threshold:
+        if not burst and len(history) >= threshold:
             yield {
                 "rule": "success_after_failures",
                 "user": key[0],
@@ -140,14 +150,14 @@ def detect(lines, threshold=5, minutes=10):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
-    parser.add_argument("--rule", choices=("login", "multi-account", "multi-source"), default="login")
+    parser.add_argument("--rule", choices=("login", "burst", "multi-account", "multi-source"), default="login")
     parser.add_argument("--threshold", type=int, default=5,
                         help="failure count or distinct account/source count")
     parser.add_argument("--minutes", type=int, default=10)
     parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
     parser.add_argument("--fail-on-alert", action="store_true", help="Exit 1 when alerts are present")
     args = parser.parse_args()
-    rule = {"login": detect, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
+    rule = {"login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
         opener = gzip.open if args.path.lower().endswith(".gz") else open
         stream = (nullcontext(sys.stdin) if args.path == "-" else

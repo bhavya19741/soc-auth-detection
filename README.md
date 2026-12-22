@@ -71,3 +71,5 @@ Scoped IPv6 sources such as `fe80::1%eth0` are rejected. Interface labels are lo
 Run `python detect.py events.jsonl.gz --summary` for a small trusted gzip export. Events are sorted in memory, so size the input by its uncompressed contents. Truncated archives exit 2 without a partial summary.
 
 Use `YYYY-MM-DDTHH:MM:SS` with `Z` or a numeric offset such as `+05:30`. Fractional seconds support up to six digits. Convert higher precision explicitly to avoid silently changing event order.
+
+Run `python detect.py sample.jsonl --rule burst` to flag five failures for the same account and source at 10:05 UTC, before the login. A success resets the pair. Further failures alert only after the rolling count drops below the threshold and crosses it again.
