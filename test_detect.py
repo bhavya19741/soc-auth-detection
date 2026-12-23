@@ -55,3 +55,16 @@ class DetectionTests(unittest.TestCase):
     def test_invalid_settings(self):
         with self.assertRaises(ValueError):
             list(detect([], threshold=0))
+
+class IdentityTests(unittest.TestCase):
+    def test_ambiguous_fields(self):
+        for field in ("user", "event_id"):
+            for value in (" demo", "demo ", "de\u200bmo", "de\nmo"):
+                row = json.loads(event(0))
+                row[field] = value
+                with self.assertRaisesRegex(ValueError, "line 1"):
+                    list(detect([json.dumps(row)]))
+
+    def test_internal_space_is_preserved(self):
+        rows = [event(0, user="Demo User"), event(1, "success", user="Demo User")]
+        self.assertEqual(list(detect(rows, 1))[0]["user"], "Demo User")

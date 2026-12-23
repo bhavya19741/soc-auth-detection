@@ -12,9 +12,14 @@ from datetime import datetime, timedelta, timezone
 from ipaddress import ip_address
 
 
+def valid_identity(value):
+    return (isinstance(value, str) and bool(value) and value.isprintable()
+            and value == value.strip())
+
+
 def parse(event):
     user, source, status = (event[k] for k in ("user", "ip", "status"))
-    if not isinstance(user, str) or not user.strip() or not isinstance(source, str):
+    if not valid_identity(user) or not isinstance(source, str):
         raise ValueError("missing account or source")
     if status not in ("failure", "success"):
         raise ValueError("unknown status")
@@ -64,7 +69,7 @@ def ordered_events(lines):
             row = parse(event)
             if "event_id" in event:
                 key = event["event_id"]
-                if not isinstance(key, str) or not key.strip():
+                if not valid_identity(key):
                     raise ValueError("invalid ID")
                 if key in seen:
                     if seen[key] != row:

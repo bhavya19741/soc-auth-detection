@@ -75,3 +75,5 @@ Use `YYYY-MM-DDTHH:MM:SS` with `Z` or a numeric offset such as `+05:30`. Fractio
 Run `python detect.py sample.jsonl --rule burst` to flag five failures for the same account and source at 10:05 UTC, before the login. A success resets the pair. Further failures alert only after the rolling count drops below the threshold and crosses it again.
 
 Piped events use the same UTF-8 encoding as files. This keeps non-ASCII account names consistent across machines. Invalid UTF-8 stops the run before alerts are emitted.
+
+Accounts and event IDs must be printable and free of surrounding whitespace. Internal spaces and case are preserved. Resolve ambiguous identifiers at export time to avoid splitting one account into multiple groups.
