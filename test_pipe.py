@@ -29,3 +29,16 @@ class PipeTests(unittest.TestCase):
             result = subprocess.run(command, input=b"", capture_output=True)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, b"")
+
+    def test_locale_does_not_change_identity(self):
+        import os
+        event = {"time": "2026-01-01T10:00:00Z", "user": "René",
+                 "ip": "192.0.2.1", "status": "failure"}
+        data = json.dumps(event, ensure_ascii=False).encode()
+        command = [sys.executable, "detect.py", "-", "--rule", "burst", "--threshold", "1"]
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+        result = subprocess.run(command, input=data, env=env, capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout)["user"], event["user"])
+        bad = subprocess.run(command, input=data.replace(b"\xc3\xa9", b"\xff"),
+                             env=env, capture_output=True)
+        self.assertEqual((bad.returncode, bad.stdout), (2, b""))

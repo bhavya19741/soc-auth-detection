@@ -160,10 +160,11 @@ def main():
     rule = {"login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
         opener = gzip.open if args.path.lower().endswith(".gz") else open
-        stream = (nullcontext(sys.stdin) if args.path == "-" else
+        stream = (nullcontext(sys.stdin.buffer) if args.path == "-" else
                   opener(args.path, "rt", encoding="utf-8"))
         with stream as source:
-            alerts = rule(source, args.threshold, args.minutes)
+            lines = (row.decode("utf-8") if isinstance(row, bytes) else row for row in source)
+            alerts = rule(lines, args.threshold, args.minutes)
             count = 0
             for alert in alerts:
                 count += 1
