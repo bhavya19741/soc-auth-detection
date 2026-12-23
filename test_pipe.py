@@ -42,3 +42,16 @@ class PipeTests(unittest.TestCase):
         bad = subprocess.run(command, input=data.replace(b"\xc3\xa9", b"\xff"),
                              env=env, capture_output=True)
         self.assertEqual((bad.returncode, bad.stdout), (2, b""))
+
+    def test_uncompressed_budget(self):
+        import gzip
+        from io import BytesIO
+        from detect import bounded_lines
+        payload = b"a\n" + b"x" * 80
+        for size in (len(payload), len(payload) - 1):
+            with gzip.GzipFile(fileobj=BytesIO(gzip.compress(payload)), mode="rb") as source:
+                if size == len(payload):
+                    self.assertEqual(list(bounded_lines(source, size)), ["a\n", "x" * 80])
+                else:
+                    with self.assertRaisesRegex(ValueError, "size limit"):
+                        list(bounded_lines(source, size))

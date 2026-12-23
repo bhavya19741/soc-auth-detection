@@ -77,3 +77,5 @@ Run `python detect.py sample.jsonl --rule burst` to flag five failures for the s
 Piped events use the same UTF-8 encoding as files. This keeps non-ASCII account names consistent across machines. Invalid UTF-8 stops the run before alerts are emitted.
 
 Accounts and event IDs must be printable and free of surrounding whitespace. Internal spaces and case are preserved. Resolve ambiguous identifiers at export time to avoid splitting one account into multiple groups.
+
+The CLI accepts up to 32 MiB of uncompressed UTF-8 JSONL, including line endings, from files, gzip or stdin. Larger inputs exit 2 before any alerts. Sorting still needs additional memory. Splitting an export can miss activity across the boundary.

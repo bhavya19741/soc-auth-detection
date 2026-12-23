@@ -152,6 +152,18 @@ def detect(lines, threshold=5, minutes=10, *, burst=False):
         del failures[key]
 
 
+def bounded_lines(source, limit=32 * 1024 * 1024):
+    remaining = limit
+    while True:
+        row = source.readline(remaining + 1)
+        if not row:
+            return
+        remaining -= len(row)
+        if remaining < 0:
+            raise ValueError("Uncompressed input exceeds size limit")
+        yield row.decode("utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
@@ -166,9 +178,9 @@ def main():
     try:
         opener = gzip.open if args.path.lower().endswith(".gz") else open
         stream = (nullcontext(sys.stdin.buffer) if args.path == "-" else
-                  opener(args.path, "rt", encoding="utf-8"))
+                  opener(args.path, "rb"))
         with stream as source:
-            lines = (row.decode("utf-8") if isinstance(row, bytes) else row for row in source)
+            lines = bounded_lines(source)
             alerts = rule(lines, args.threshold, args.minutes)
             count = 0
             for alert in alerts:
