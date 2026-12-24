@@ -118,6 +118,26 @@ def distinct_failures(lines, threshold, minutes, by_user):
             }
 
 
+def detect_distributed_login(lines, threshold=5, minutes=10):
+    if threshold < 2 or minutes < 1:
+        raise ValueError("Require at least two sources and one minute")
+    window = timedelta(minutes=minutes)
+    failures = defaultdict(OrderedDict)
+    for when, (user, ip), status in ordered_events(lines):
+        recent = failures[user]
+        while recent and when - next(iter(recent.values())) > window:
+            recent.popitem(last=False)
+        if status == "failure":
+            recent[ip] = when
+            recent.move_to_end(ip)
+            continue
+        if len(recent) >= threshold:
+            yield {"rule": "success_after_distributed_failures", "user": user,
+                   "distinct_sources": len(recent), "success": when.isoformat(),
+                   "success_from_failure_source": ip in recent}
+        del failures[user]
+
+
 def detect_burst(lines, threshold=5, minutes=10):
     return detect(lines, threshold, minutes, burst=True)
 
@@ -167,14 +187,14 @@ def bounded_lines(source, limit=32 * 1024 * 1024):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
-    parser.add_argument("--rule", choices=("login", "burst", "multi-account", "multi-source"), default="login")
+    parser.add_argument("--rule", choices=("distributed-login", "login", "burst", "multi-account", "multi-source"), default="login")
     parser.add_argument("--threshold", type=int, default=5,
                         help="failure count or distinct account/source count")
     parser.add_argument("--minutes", type=int, default=10)
     parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
     parser.add_argument("--fail-on-alert", action="store_true", help="Exit 1 when alerts are present")
     args = parser.parse_args()
-    rule = {"login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
+    rule = {"distributed-login": detect_distributed_login, "login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
         opener = gzip.open if args.path.lower().endswith(".gz") else open
         stream = (nullcontext(sys.stdin.buffer) if args.path == "-" else

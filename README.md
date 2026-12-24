@@ -79,3 +79,5 @@ Piped events use the same UTF-8 encoding as files. This keeps non-ASCII account 
 Accounts and event IDs must be printable and free of surrounding whitespace. Internal spaces and case are preserved. Resolve ambiguous identifiers at export time to avoid splitting one account into multiple groups.
 
 The CLI accepts up to 32 MiB of uncompressed UTF-8 JSONL, including line endings, from files, gzip or stdin. Larger inputs exit 2 before any alerts. Sorting still needs additional memory. Splitting an export can miss activity across the boundary.
+
+Use `--rule distributed-login --threshold 2` to flag a login after failures for that account from at least two different IPs within the window. Each success resets the account. The alert indicates whether the successful source also failed. Shared accounts can produce benign matches.

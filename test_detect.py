@@ -68,3 +68,14 @@ class IdentityTests(unittest.TestCase):
     def test_internal_space_is_preserved(self):
         rows = [event(0, user="Demo User"), event(1, "success", user="Demo User")]
         self.assertEqual(list(detect(rows, 1))[0]["user"], "Demo User")
+
+class DistributedLoginTests(unittest.TestCase):
+    def test_distinct_sources_expiry_and_reset(self):
+        from detect import detect_distributed_login
+        rows = [event(0), event(1), event(2, ip="192.0.2.8"),
+                event(3, "success", ip="192.0.2.9"), event(4, "success")]
+        alerts = list(detect_distributed_login(rows, 2, 2))
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["distinct_sources"], 2)
+        self.assertFalse(alerts[0]["success_from_failure_source"])
+        self.assertEqual(list(detect_distributed_login(rows, 2, 1)), [])
