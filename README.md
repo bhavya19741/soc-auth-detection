@@ -81,3 +81,5 @@ Accounts and event IDs must be printable and free of surrounding whitespace. Int
 The CLI accepts up to 32 MiB of uncompressed UTF-8 JSONL, including line endings, from files, gzip or stdin. Larger inputs exit 2 before any alerts. Sorting still needs additional memory. Splitting an export can miss activity across the boundary.
 
 Use `--rule distributed-login --threshold 2` to flag a login after failures for that account from at least two different IPs within the window. Each success resets the account. The alert indicates whether the successful source also failed. Shared accounts can produce benign matches.
+
+Run `python detect.py sample.jsonl --redact` for a timeline without `user` and `ip` fields. Timestamps and counts remain visible and can still identify incidents. Use `--summary` for counts only.

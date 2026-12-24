@@ -55,3 +55,15 @@ class PipeTests(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "size limit"):
                         list(bounded_lines(source, size))
+
+    def test_redacted_timeline(self):
+        for rule in ("login", "burst"):
+            result = subprocess.run([sys.executable, "detect.py", "sample.jsonl",
+                                     "--redact", "--rule", rule, "--fail-on-alert"],
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            alert = json.loads(result.stdout)
+            self.assertNotIn("user", alert)
+            self.assertNotIn("ip", alert)
+            self.assertEqual(alert["failures"], 5)
+            self.assertTrue("success" in alert or "trigger_time" in alert)

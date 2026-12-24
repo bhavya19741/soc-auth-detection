@@ -193,6 +193,7 @@ def main():
     parser.add_argument("--minutes", type=int, default=10)
     parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
     parser.add_argument("--fail-on-alert", action="store_true", help="Exit 1 when alerts are present")
+    parser.add_argument("--redact", action="store_true", help="Omit account and IP from alert rows")
     args = parser.parse_args()
     rule = {"distributed-login": detect_distributed_login, "login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
@@ -206,6 +207,8 @@ def main():
             for alert in alerts:
                 count += 1
                 if not args.summary:
+                    if args.redact:
+                        alert = {key: value for key, value in alert.items() if key not in ("ip", "user")}
                     print(json.dumps(alert))
             if args.summary:
                 print(json.dumps({"rule": args.rule, "alerts": count}))
