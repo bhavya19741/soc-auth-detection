@@ -79,3 +79,14 @@ class DistributedLoginTests(unittest.TestCase):
         self.assertEqual(alerts[0]["distinct_sources"], 2)
         self.assertFalse(alerts[0]["success_from_failure_source"])
         self.assertEqual(list(detect_distributed_login(rows, 2, 1)), [])
+
+class TenantBoundaryTests(unittest.TestCase):
+    def test_tenant_mismatch_never_links_login(self):
+        first = json.loads(event(0))
+        last = json.loads(event(1, "success"))
+        first["tenant_id"] = "lab-a"
+        for extra in ({}, {"tenant_id": "lab-b"}, {"tenant_id": None}):
+            with self.assertRaisesRegex(ValueError, "line 2"):
+                list(detect([json.dumps(first), json.dumps(last | extra)], 1))
+        last["tenant_id"] = "lab-a"
+        self.assertEqual(len(list(detect([json.dumps(first), json.dumps(last)], 1))), 1)

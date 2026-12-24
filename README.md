@@ -83,3 +83,5 @@ The CLI accepts up to 32 MiB of uncompressed UTF-8 JSONL, including line endings
 Use `--rule distributed-login --threshold 2` to flag a login after failures for that account from at least two different IPs within the window. Each success resets the account. The alert indicates whether the successful source also failed. Shared accounts can produce benign matches.
 
 Run `python detect.py sample.jsonl --redact` for a timeline without `user` and `ip` fields. Timestamps and counts remain visible and can still identify incidents. Use `--summary` for counts only.
+
+Analyze one tenant per export. If `tenant_id` is supplied it must be the same nonempty printable string on every row. Mixed or partly labeled exports stop before correlation. Without this field the detector assumes one identity namespace.

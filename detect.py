@@ -62,11 +62,18 @@ def unique_fields(pairs):
 def ordered_events(lines):
     events = []
     seen = {}
+    tenant = None
     for number, line in enumerate(lines, 1):
         try:
             event = json.loads(line, object_pairs_hook=unique_fields, parse_constant=reject_constant)
             check_depth(event)
             row = parse(event)
+            if "tenant_id" in event and not valid_identity(event["tenant_id"]):
+                raise ValueError("invalid tenant")
+            if number == 1:
+                tenant = event.get("tenant_id")
+            elif event.get("tenant_id") != tenant:
+                raise ValueError("mixed tenants")
             if "event_id" in event:
                 key = event["event_id"]
                 if not valid_identity(key):
