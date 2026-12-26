@@ -90,3 +90,14 @@ class TenantBoundaryTests(unittest.TestCase):
                 list(detect([json.dumps(first), json.dumps(last | extra)], 1))
         last["tenant_id"] = "lab-a"
         self.assertEqual(len(list(detect([json.dumps(first), json.dumps(last)], 1))), 1)
+
+class SuccessSourceTests(unittest.TestCase):
+    def test_distinct_successes_and_window(self):
+        from detect import detect_success_sources
+        rows = [event(0, "success"), event(1, "success"), event(2, ip="192.0.2.9"),
+                event(3, "success", ip="192.0.2.8"), event(4, "success", ip="192.0.2.9")]
+        alerts = list(detect_success_sources(rows, 2, 2))
+        self.assertEqual([row["trigger_time"][14:16] for row in alerts], ["03", "04"])
+        self.assertEqual(len(list(detect_success_sources(rows, 2, 3))), 1)
+        self.assertEqual(alerts[0]["rule"], "multi_source_successes")
+        self.assertEqual(alerts[0]["distinct_sources"], 2)

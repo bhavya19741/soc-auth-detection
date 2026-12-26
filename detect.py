@@ -93,20 +93,28 @@ def ordered_events(lines):
 
 
 def detect_multi_account(lines, threshold=5, minutes=10):
-    return distinct_failures(lines, threshold, minutes, False)
+    return distinct_events(lines, threshold, minutes, False)
 
 
 def detect_multi_source(lines, threshold=5, minutes=10):
-    return distinct_failures(lines, threshold, minutes, True)
+    return distinct_events(lines, threshold, minutes, True)
 
 
 def distinct_failures(lines, threshold, minutes, by_user):
+    return distinct_events(lines, threshold, minutes, by_user)
+
+
+def detect_success_sources(lines, threshold=5, minutes=10):
+    return distinct_events(lines, threshold, minutes, True, "success")
+
+
+def distinct_events(lines, threshold, minutes, by_user, outcome="failure"):
     if threshold < 2 or minutes < 1:
-        raise ValueError("distinct failures need at least 2 identities and 1 minute")
+        raise ValueError("distinct events need at least 2 identities and 1 minute")
     window = timedelta(minutes=minutes)
     sources = defaultdict(OrderedDict)
     for when, (account, ip), status in ordered_events(lines):
-        if status != "failure":
+        if status != outcome:
             continue
         group, identity = (account, ip) if by_user else (ip, account)
         recent = sources[group]
@@ -117,7 +125,8 @@ def distinct_failures(lines, threshold, minutes, by_user):
         recent.move_to_end(identity)
         if previous < threshold <= len(recent):
             yield {
-                "rule": "multi_source_failures" if by_user else "multi_account_failures",
+                "rule": ("multi_source_successes" if outcome == "success" else
+                         "multi_source_failures" if by_user else "multi_account_failures"),
                 ("user" if by_user else "ip"): group,
                 ("distinct_sources" if by_user else "distinct_accounts"): len(recent),
                 "window_minutes": minutes,
@@ -194,7 +203,7 @@ def bounded_lines(source, limit=32 * 1024 * 1024):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
-    parser.add_argument("--rule", choices=("distributed-login", "login", "burst", "multi-account", "multi-source"), default="login")
+    parser.add_argument("--rule", choices=("success-sources", "distributed-login", "login", "burst", "multi-account", "multi-source"), default="login")
     parser.add_argument("--threshold", type=int, default=5,
                         help="failure count or distinct account/source count")
     parser.add_argument("--minutes", type=int, default=10)
@@ -202,7 +211,7 @@ def main():
     parser.add_argument("--fail-on-alert", action="store_true", help="Exit 1 when alerts are present")
     parser.add_argument("--redact", action="store_true", help="Omit account and IP from alert rows")
     args = parser.parse_args()
-    rule = {"distributed-login": detect_distributed_login, "login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
+    rule = {"success-sources": detect_success_sources, "distributed-login": detect_distributed_login, "login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
         opener = gzip.open if args.path.lower().endswith(".gz") else open
         stream = (nullcontext(sys.stdin.buffer) if args.path == "-" else

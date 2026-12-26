@@ -85,3 +85,5 @@ Use `--rule distributed-login --threshold 2` to flag a login after failures for 
 Run `python detect.py sample.jsonl --redact` for a timeline without `user` and `ip` fields. Timestamps and counts remain visible and can still identify incidents. Use `--summary` for counts only.
 
 Analyze one tenant per export. If `tenant_id` is supplied it must be the same nonempty printable string on every row. Mixed or partly labeled exports stop before correlation. Without this field the detector assumes one identity namespace.
+
+Use `--rule success-sources --threshold 2 --minutes 10` to flag one account signing in successfully from two distinct IPs within ten minutes. Repeated logins refresh the same source. VPNs and mobile networks can also cause this pattern. Check session context before escalating.
