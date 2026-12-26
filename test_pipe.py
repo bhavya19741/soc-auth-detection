@@ -67,3 +67,14 @@ class PipeTests(unittest.TestCase):
             self.assertNotIn("ip", alert)
             self.assertEqual(alert["failures"], 5)
             self.assertTrue("success" in alert or "trigger_time" in alert)
+
+    def test_strict_replay_coverage(self):
+        event = json.loads(Path("sample.jsonl").read_text().splitlines()[0])
+        command = [sys.executable, "detect.py", "-", "--rule", "burst", "--threshold", "2",
+                   "--require-ids", "--summary"]
+        row = json.dumps(event | {"event_id": "example-1"}) + "\n"
+        replay = subprocess.run(command, text=True, input=row * 2, capture_output=True, check=True)
+        self.assertEqual(json.loads(replay.stdout)["alerts"], 0)
+        mixed = subprocess.run(command, text=True, input=row + json.dumps(event), capture_output=True)
+        self.assertEqual((mixed.returncode, mixed.stdout), (2, ""))
+        self.assertIn("line 2", mixed.stderr)

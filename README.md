@@ -87,3 +87,5 @@ Run `python detect.py sample.jsonl --redact` for a timeline without `user` and `
 Analyze one tenant per export. If `tenant_id` is supplied it must be the same nonempty printable string on every row. Mixed or partly labeled exports stop before correlation. Without this field the detector assumes one identity namespace.
 
 Use `--rule success-sources --threshold 2 --minutes 10` to flag one account signing in successfully from two distinct IPs within ten minutes. Repeated logins refresh the same source. VPNs and mobile networks can also cause this pattern. Check session context before escalating.
+
+Use `--require-ids` for exports that guarantee stable event IDs. An unlabeled row then stops the run with exit 2. Exact replays still count once. Do not generate new IDs for duplicate deliveries.

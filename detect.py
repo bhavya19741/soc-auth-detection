@@ -200,6 +200,17 @@ def bounded_lines(source, limit=32 * 1024 * 1024):
         yield row.decode("utf-8")
 
 
+def require_ids(lines):
+    for number, line in enumerate(lines, 1):
+        try:
+            event = json.loads(line, object_pairs_hook=unique_fields, parse_constant=reject_constant)
+            if not isinstance(event, dict) or not valid_identity(event.get("event_id")):
+                raise ValueError("missing ID")
+        except (ValueError, RecursionError):
+            raise ValueError(f"invalid event or missing ID on line {number}") from None
+        yield line
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
@@ -210,6 +221,7 @@ def main():
     parser.add_argument("--summary", action="store_true", help="Emit only the rule and alert count")
     parser.add_argument("--fail-on-alert", action="store_true", help="Exit 1 when alerts are present")
     parser.add_argument("--redact", action="store_true", help="Omit account and IP from alert rows")
+    parser.add_argument("--require-ids", action="store_true", help="Require event_id on every row")
     args = parser.parse_args()
     rule = {"success-sources": detect_success_sources, "distributed-login": detect_distributed_login, "login": detect, "burst": detect_burst, "multi-account": detect_multi_account, "multi-source": detect_multi_source}[args.rule]
     try:
@@ -218,6 +230,8 @@ def main():
                   opener(args.path, "rb"))
         with stream as source:
             lines = bounded_lines(source)
+            if args.require_ids:
+                lines = require_ids(lines)
             alerts = rule(lines, args.threshold, args.minutes)
             count = 0
             for alert in alerts:
